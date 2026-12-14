@@ -4,15 +4,17 @@ from __future__ import annotations
 import argparse
 from pathlib import Path
 from typing import Any, Dict
+import numpy as np
 import yaml
 import torch
 
 from src.data.kspace_loader import (
+    generate_numerical_brain_phantom,
     generate_shepp_logan_ept_phantom,
     load_h5_kspace_slice,
     save_dataset_to_h5,
 )
-from src.training.trainer import MRIPINNTrainer, compute_psnr, compute_ssim
+from src.training.trainer import MRIPINNTrainer, compute_cg_sense, compute_psnr, compute_ssim
 
 
 def load_config(config_path: str | Path) -> Dict[str, Any]:
@@ -36,9 +38,15 @@ def main() -> None:
     parser.add_argument(
         "--mode",
         type=str,
-        choices=["synthetic", "real_h5"],
+        choices=["synthetic", "numerical_brain", "real_h5"],
         default="synthetic",
-        help="Modo de ejecucion: 'synthetic' (Shepp-Logan 8 bobinas) o 'real_h5' (fastMRI/Calgary).",
+        help="Modo de ejecucion: 'synthetic' (Shepp-Logan), 'numerical_brain' (fantoma cerebral del articulo) o 'real_h5' (HDF5 externo).",
+    )
+    parser.add_argument(
+        "--seed",
+        type=int,
+        default=None,
+        help="Semilla pseudo-aleatoria para reproducibilidad (ej. 108 en Tabla 1).",
     )
     parser.add_argument(
         "--h5-path",
@@ -127,6 +135,26 @@ def main() -> None:
         sample_h5 = Path("data/raw/sample_brain_8coils.h5")
         if not sample_h5.exists():
             save_dataset_to_h5(dataset, sample_h5)
+    elif args.mode == "numerical_brain":
+        seed = args.seed if args.seed is not None else int(data_cfg.get("seed", 108))
+        torch.manual_seed(seed)
+        np.random.seed(seed)
+        dataset = generate_numerical_brain_phantom(
+            height=h,
+            width=w,
+            num_coils=num_coils,
+            fov_x_m=fov_x_m,
+            fov_y_m=fov_y_m,
+            b0_tesla=b0_tesla,
+            noise_snr_db=noise_snr_db,
+            mask_type=mask_type,
+            acceleration=acceleration,
+            acs_lines=acs_lines,
+            seed=seed,
+            device=device,
+        )
+        torch.manual_seed(seed)
+        np.random.seed(seed)
     else:
         h5_path = Path(args.h5_path)
         if not h5_path.exists():
@@ -162,27 +190,47 @@ def main() -> None:
     zf_mag = torch.abs(dataset.zero_filled)
     zf_psnr = compute_psnr(zf_mag, dataset.m_mag_gt)
     zf_ssim = compute_ssim(zf_mag, dataset.m_mag_gt)
+    cg_cplx = compute_cg_sense(dataset.kspace_masked, trainer.coil_acs_ref, dataset.mask)
+    cg_psnr = compute_psnr(torch.abs(cg_cplx), dataset.m_mag_gt)
     final_m = history[-1]
 
-    # Estadistica en el tumor hiper-conductivo (sigma_gt > 1.0 S/m)
-    tumor_roi = (dataset.sigma_gt > 1.0) & (dataset.sigma_gt < 1.45)
+    # Estadistica en el tumor hiper-conductivo
+    if args.mode == "numerical_brain":
+        yy_roi, xx_roi = torch.meshgrid(
+            torch.linspace(-1.0, 1.0, steps=h, device=device),
+            torch.linspace(-1.0, 1.0, steps=w, device=device),
+            indexing="ij",
+        )
+        tumor_roi = (((xx_roi - 0.36) / 0.115) ** 2 + ((yy_roi + 0.16) / 0.110) ** 2) <= 1.0
+    else:
+        tumor_roi = (dataset.sigma_gt > 1.0) & (dataset.sigma_gt < 1.45)
+
     if int(tumor_roi.sum().item()) > 0:
         sigma_tumor_pred = float(final_maps["sigma"][tumor_roi].mean().item())
         sigma_tumor_gt = float(dataset.sigma_gt[tumor_roi].mean().item())
+        eps_tumor_pred = float(final_maps["eps_r"][tumor_roi].mean().item())
+        eps_tumor_gt = float(dataset.eps_r_gt[tumor_roi].mean().item())
     else:
         sigma_tumor_pred = float(final_maps["sigma"].max().item())
         sigma_tumor_gt = 1.20
+        eps_tumor_pred = float(final_maps["eps_r"].max().item())
+        eps_tumor_gt = 67.5
 
     print("-" * 88)
     print(f" RESULTADOS FINALES ({epochs} EPOCAS):")
-    print(f"   * Zero-Filled Baseline  -> PSNR: {zf_psnr:.2f} dB | SSIM: {zf_ssim:.4f}")
+    print(f"   * Zero-Filled Baseline  -> PSNR_ZF: {zf_psnr:.2f} dB | SSIM: {zf_ssim:.4f}")
+    print(f"   * CG-SENSE Baseline     -> PSNR_CG: {cg_psnr:.2f} dB")
     print(
-        f"   * PINN-SENSE Reconst.   -> PSNR: {final_m.psnr_db:.2f} dB (+{final_m.psnr_db - zf_psnr:.2f} dB) | "
-        f"SSIM: {final_m.ssim:.4f}"
+        f"   * PINN-SENSE Reconst.   -> PSNR_PINN: {final_m.psnr_db:.2f} dB (+{final_m.psnr_db - zf_psnr:.2f} dB vs ZF, "
+        f"+{final_m.psnr_db - cg_psnr:.2f} dB vs CG) | SSIM: {final_m.ssim:.4f}"
     )
     print(
-        f"   * Conductividad EPT     -> NRMSE: {final_m.nrmse_sigma:.4f} | "
-        f"Tumor ROI sigma_pred: {sigma_tumor_pred:.3f} S/m (GT: {sigma_tumor_gt:.3f} S/m)"
+        f"   * Conductividad EPT     -> NRMSE_sigma: {final_m.nrmse_sigma:.4f} | "
+        f"sigma_ROI/sigma_GT: {sigma_tumor_pred:.2f}/{sigma_tumor_gt:.2f} S/m"
+    )
+    print(
+        f"   * Permitividad (prior)  -> NRMSE_eps_r: {final_m.nrmse_eps:.4f} | "
+        f"eps_r_ROI/eps_r_GT: {eps_tumor_pred:.1f}/{eps_tumor_gt:.1f}"
     )
     print("=" * 88)
 

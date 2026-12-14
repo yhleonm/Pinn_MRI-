@@ -1,0 +1,45 @@
+# Configuracion reproducible para Tabla 1 (3.0 T, R=4x Poisson-disc, s=108)
+# Decoupled MRI-PINN: fantoma numerico cerebral de 8 bobinas
+physics:
+  b0_tesla: 3.0
+  gyromagnetic_ratio_mhz_t: 42.58
+  larmor_freq_mhz: 127.74          # f0 = 127.74 MHz para 3T (omega = 2 * pi * f0)
+  fov_x_m: 0.24                    # Campo de vision fisico en X (metros)
+  fov_y_m: 0.24                    # Campo de vision fisico en Y (metros)
+  epsilon_b1: 1.0e-3               # Salvaguarda de denominador para |B1+| + eps
+
+data:
+  matrix_size: [128, 128]          # Resolucion espacial [H, W]
+  num_coils: 8                     # Numero de antenas receptoras (Nc)
+  noise_snr_db: 33.0               # SNR del ruido termico correlacionado en espacio-k
+  mask_type: "poisson"             # Trayectoria Poisson-disc 2D (25.0% muestreado)
+  acceleration: 4                  # Factor de aceleracion nominal R = 4x
+  acs_lines: 18                    # Lineas centrales de autocalibracion (ACS)
+  seed: 108                        # Semilla pseudo-aleatoria de Tabla 1 (N=1)
+
+model:
+  omega_anatomy: 30.0              # Frecuencia base SIREN para anatomia y fase
+  omega_coil: 5.0                  # Frecuencia base SIREN suave para mapas de bobinas
+  omega_ept: 15.0                  # Frecuencia base SIREN para rama dielectrica EPT
+  hidden_features_anatomy: 128
+  hidden_layers_anatomy: 4
+  hidden_features_coil: 64
+  hidden_layers_coil: 3
+  hidden_features_ept: 96
+  hidden_layers_ept: 3
+  sigma_bounds: [0.01, 3.0]        # Rango fisico de conductividad electrica [S/m]
+  eps_r_bounds: [1.0, 100.0]       # Rango fisico de permitividad relativa adimensional
+
+training:
+  epochs: 55                       # Epocas uniformes del articulo
+  warmup_epochs: 15                # Epocas iniciales con alpha(t) = 0
+  lr_anatomy: 7.0e-4
+  lr_coil: 1.2e-3
+  lr_ept: 2.5e-3
+  lambda_kspace: 1.0
+  lambda_ept_sigma: 0.15
+  lambda_ept_eps: 0.02
+  lambda_coil_smooth: 0.02
+  lambda_harmonic_b0: 0.02
+  enable_s1_unwrapping: true
+  telemetry_interval: 15

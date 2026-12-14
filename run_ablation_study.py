@@ -759,14 +759,14 @@ def main() -> None:
             (mdata["m_mag"], "gray", 0.0, 1.0, f"|m(x)| @ {b0} T ({ent['pinn_psnr']:.1f} dB)", "u.a."),
             (mdata["phi_tr"], "twilight", float(mdata["phi_tr"].min()), float(mdata["phi_tr"].max()), f"Fase φ_tr(x) ({ent['larmor_mhz']} MHz)", "rad"),
             (mdata["sigma"], "viridis", 0.01, 1.80, f"σ(x) (NRMSE {ent['nrmse_sigma']:.3f})", "S/m"),
-            (mdata["eps_r"], "plasma", 1.0, 88.0, f"ε_r(x) (NRMSE {ent['nrmse_eps']:.3f})", "adim."),
-            (mdata["sar"], "inferno", 0.0, sar_max, f"SAR(x) (ROI {ent['tumor_sar_pred']:.2f} W/kg)", "W/kg"),
+            (mdata["eps_r"], "plasma", 1.0, 88.0, f"ε_r(x) [prior emp.] (NRMSE {ent['nrmse_eps']:.3f})", "adim."),
+            (mdata["sar"], "inferno", 0.0, sar_max, f"Índice rel. SAR (ROI {ent['tumor_sar_pred']:.2f} W/kg)", "W/kg"),
         ]
 
         for col_idx, (arr, cmap, vmin, vmax, title, unit) in enumerate(panels_row):
             ax = axes1[row_idx, col_idx]
             im = ax.imshow(arr, cmap=cmap, vmin=vmin, vmax=vmax)
-            ax.set_title(title, color="#0f172a", fontsize=8.6, fontweight="bold", pad=5)
+            ax.set_title(title, color="#0f172a", fontsize=8.0, fontweight="bold", pad=5)
             ax.set_xticks([])
             ax.set_yticks([])
             for spine in ax.spines.values():

@@ -5,8 +5,8 @@ authors:
   - family-names: "León-Montañez"
     given-names: "Yerson Hernando"
     orcid: "https://orcid.org/0009-0000-4439-8661"
-version: 1.1.0
-date-released: 2026-11-10
+version: 1.2.0
+date-released: 2026-12-14
 url: "https://github.com/yhleonm/Pinn_MRI-"
 repository-code: "https://github.com/yhleonm/Pinn_MRI-"
 license: MIT

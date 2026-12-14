@@ -373,12 +373,12 @@ def main() -> None:
             (v["cg_mag"], "gray", 0.0, 1.0, f"CG-SENSE ({v['cg_psnr']:.2f} dB)", "u.a."),
             (v["pinn_mag"], "gray", 0.0, 1.0, f"PINN |m(x)| ({v['pinn_psnr']:.2f} dB, SSIM {v['pinn_ssim']:.3f})", "u.a."),
             (v["sigma"], "viridis", 0.0, 1.4, f"EPT σ(x) (Parénquima {v['paren_sigma']:.2f} S/m)", "S/m"),
-            (v["eps_r"], "plasma", 1.0, 80.0, f"EPT ε_r(x) (Media {v['paren_eps']:.1f})", "adim."),
+            (v["eps_r"], "plasma", 1.0, 80.0, f"EPT ε_r(x) [prior emp.] (Media {v['paren_eps']:.1f})", "adim."),
         ]
         for col_idx, (arr, cmap, vmin, vmax, title, unit) in enumerate(panels):
             ax = axes[row_idx, col_idx]
             im = ax.imshow(arr, cmap=cmap, vmin=vmin, vmax=vmax, interpolation="bilinear")
-            ax.set_title(title, pad=5, color="#0f172a", fontsize=8.3)
+            ax.set_title(title, pad=5, color="#0f172a", fontsize=7.9)
             ax.set_xticks([])
             ax.set_yticks([])
             for spine in ax.spines.values():

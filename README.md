@@ -47,11 +47,13 @@ flowchart LR
 
 ![Reconstrucción Multi-Campo y Estimación SAR](results/paper_artifacts/fig1_multifield_ept_sar_300dpi.png)
 
-| Estudio / Método Evaluado | Campo $B_0$ ($f_0$) | $\text{PSNR}_{\text{ZF}}$ (dB) | $\text{PSNR}_{\text{CG}}$ (dB) | $\text{PSNR}_{\text{PINN}}$ (dB) | $\text{SSIM}$ | $\text{NRMSE}_{\sigma}$ | $\hat{\sigma}_{\text{ROI}}/\sigma_{\text{GT}}$ (S/m) | $\text{NRMSE}_{\varepsilon_r}$ | $\text{SAR}_{\text{sano}}/\text{SAR}_{\text{tumor}}$ (W/kg) |
+| Estudio / Método Evaluado | Campo $B_0$ ($f_0$) | $\text{PSNR}_{\text{ZF}}$ (dB) | $\text{PSNR}_{\text{CG}}$ (dB) | $\text{PSNR}_{\text{PINN}}$ (dB) | $\text{SSIM}$ | $\text{NRMSE}_{\sigma}$ | $\hat{\sigma}_{\text{ROI}}/\sigma_{\text{GT}}$ (S/m) | $\text{NRMSE}_{\varepsilon_r}^\dagger$ | Índice rel. $\text{SAR}_{\text{sano}}/\text{SAR}_{\text{tumor}}$ (W/kg) |
 | :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: |
+| *Bloque A ($N=5$ realizaciones, media $\pm$ DE, $R=4\times$ Radial)* | | | | | | | | | |
 | **Fantoma Numérico ($R=4\times$ Radial, $N=5$)** | $1.5\text{ T}$ ($63.9\text{ MHz}$) | $29.17$ | $36.29$ | **$40.70 \pm 0.38$** | **$0.9572 \pm 0.0130$** | $0.3872 \pm 0.0213$ | $0.94 \pm 0.03 / 1.11$ | $0.3340 \pm 0.0049$ | $0.16$ / **$0.57$** |
 | **Fantoma Numérico ($R=4\times$ Radial, $N=5$)** | $3.0\text{ T}$ ($127.7\text{ MHz}$) | $28.97$ | $36.06$ | **$40.51 \pm 1.07$** | $0.9532 \pm 0.0115$ | $0.2956 \pm 0.0138$ | $1.01 \pm 0.05 / 1.20$ | $0.2444 \pm 0.0074$ | $0.62$ / **$2.46$** |
 | **Fantoma Numérico ($R=4\times$ Radial, $N=5$)** | $7.0\text{ T}$ ($298.1\text{ MHz}$) | $27.28$ | $34.34$ | **$39.33 \pm 1.26$** | $0.9261 \pm 0.0138$ | **$0.2523 \pm 0.0030$** | **$1.15 \pm 0.05 / 1.32$** | **$0.1649 \pm 0.0091$** | $3.28$ / **$15.03$** |
+| *Bloque B ($N=1$ realización, semilla $s=108$, $R=4\times$ Poisson-disc)* | | | | | | | | | |
 | **Ref. 1: Adjunto $\mathcal{E}^H s_k$ + SG-EPT ($7\times 7$)** | $3.0\text{ T}$ ($R=4\times$ Pois.) | $30.09$ | $37.46$ | $30.09$ | $0.5712$ | $1.2255$ | $0.99 / 1.20$ | $1.1116$ | $0.96$ / $2.18$ |
 | **Ref. 2: CG-SENSE + Savitzky-Golay EPT** | $3.0\text{ T}$ ($R=4\times$ Pois.) | $30.09$ | $37.46$ | $37.46$ | $0.7202$ | $0.7807$ | $1.01 / 1.20$ | $1.1113$ | $0.90$ / $2.38$ |
 | **Ref. 3: CG-SENSE + cr-MREPT** | $3.0\text{ T}$ ($R=4\times$ Pois.) | $30.09$ | $37.46$ | $37.46$ | $0.7202$ | $0.6886$ | $0.97 / 1.20$ | $1.1113$ | $0.80$ / $2.26$ |
@@ -77,17 +79,19 @@ flowchart LR
 
 ---
 
-### 3.3 Validación Externa sobre Adquisición Cerebral Pública de 8 Bobinas (UC Berkeley / BART ISMRM)
+### 3.3 Evaluación Externa sobre un Corte Cerebral Humano Público de 8 Bobinas (UC Berkeley / BART ISMRM)
 
-Evaluación con hiperparámetros fijos sobre el corte axial cerebral humano de $8$ bobinas del repositorio público de la Universidad de California en Berkeley (`mrirecon/bart-workshop/ismrm2016/pics-brain`):
+Evaluación con hiperparámetros fijos sobre un único corte axial cerebral humano de $8$ bobinas del repositorio público de la Universidad de California en Berkeley (`mrirecon/bart-workshop/ismrm2016/pics-brain`):
 
 ![Validación Externa UC Berkeley](results/paper_artifacts/fig3_external_blind_validation_300dpi.png)
 
-| Régimen de Muestreo (UC Berkeley 8-Ch) | Muestreo | $\text{PSNR}_{\text{ZF}}$ (dB) | $\text{PSNR}_{\text{CG}}$ (dB) | $\text{PSNR}_{\text{PINN}}$ (dB) | $\text{SSIM}_{\text{PINN}}$ | $\bar{\sigma}_{\text{par}}$ (S/m) | $\bar{\sigma}_{\text{LCR}}$ (S/m) | $\bar{\varepsilon}_{r,\text{par}}$ |
-| :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: |
-| **Retrospectivo Híbrido ($R=4\times$ Radial Áureo)** | $25.3\%$ | $23.21$ | **$31.60$** | $30.46$ ($+7.25$) | $0.8625$ | $0.47$ | $0.90$ | $39.2$ |
-| **Retrospectivo Híbrido ($R=4\times$ Poisson-disc)** | $25.0\%$ | $24.10$ | **$34.44$** | $32.38$ ($+8.28$) | $0.8759$ | $0.46$ | $0.90$ | $37.5$ |
-| **Prospectivo Crudo Nativo (`ksp.cfl`, $R\approx 8\times$)** | **$13.6\%$** | $21.68$ | $29.11$ | **$29.40$** (**$+7.72$**) | **$0.8344$** | $0.50$ | $0.90$ | $41.0$ |
+| Régimen de Muestreo (UC Berkeley 8-Ch) | Muestreo | $\text{PSNR}_{\text{ZF}}$ (dB) | $\text{PSNR}_{\text{CG}}$ (dB) | $\text{PSNR}_{\text{PINN}}$ (dB) | $\Delta\text{PSNR}_{\text{vs. CG}}$ (dB) | $\text{SSIM}_{\text{PINN}}$ | $\bar{\sigma}_{\text{par}}$ (S/m) | $\bar{\sigma}_{\text{LCR}}$ (S/m) | $\bar{\varepsilon}_{r,\text{par}}^\dagger$ |
+| :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: |
+| **Retrospectivo Híbrido ($R=4\times$ Radial Áureo)** | $25.3\%$ | $23.21$ | **$31.60$** | $30.46$ ($+7.25$) | $-1.14$ | $0.8625$ | $0.47$ | $0.90$ | $39.2$ |
+| **Retrospectivo Híbrido ($R=4\times$ Poisson-disc)** | $25.0\%$ | $24.10$ | **$34.44$** | $32.38$ ($+8.28$) | $-2.06$ | $0.8759$ | $0.46$ | $0.90$ | $37.5$ |
+| **Prospectivo Crudo Nativo (`ksp.cfl`, $R\approx 8\times$)** | **$13.6\%$** | $21.68$ | $29.11$ | **$29.40$** (**$+7.72$**) | **$+0.29$** | **$0.8344$** | $0.50$ | $0.90$ | $41.0$ |
+
+> $^\dagger$ Las estimaciones de permitividad relativa incorporan el prior biofísico empírico $\varepsilon_{r,\text{Cole}}(\sigma)$ calibrado a $3.0\text{ T}$. En el corte humano externo no existe verdad de referencia dieléctrica invasiva.
 
 ---
 
@@ -131,7 +135,13 @@ Pinn_MRI-/
 pip install -r requirements.txt
 ```
 
-### A. Ejecutar validación rápida en terminal
+### A. Ejemplo mínimo reproducible para Tabla 1 ($3.0\text{ T}$, $R=4\times$ Poisson-disc, semilla $s=108$, versión `v1.2.0`)
+```bash
+python train_experiment.py --config configs/table1_3t_poisson.yaml --mode numerical_brain --seed 108
+```
+Métricas esperadas: $\text{PSNR}_{\text{ZF}} = 30.09\text{ dB}$, $\text{PSNR}_{\text{CG}} = 37.46\text{ dB}$, $\text{PSNR}_{\text{PINN}} = 41.73\text{ dB}$, $\text{SSIM} = 0.9592$, $\text{NRMSE}_\sigma = 0.2482$, $\text{NRMSE}_{\varepsilon_r} = 0.2235$ y $\hat{\sigma}_{\text{ROI}} = 0.99\text{ S/m}$ ($\sigma_{\text{GT}} = 1.20\text{ S/m}$).
+
+Para una prueba rápida sobre el fantoma Shepp-Logan por defecto:
 ```bash
 python train_experiment.py --mode synthetic --epochs 50
 ```
